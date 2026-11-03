@@ -24,7 +24,7 @@ Python プロジェクト。LLM への入力文脈を小さく
 - `src/ts_converter/` 変換ライブラリ本体
 - `tools/` 検証・補助スクリプト
 - `tests/` unittest (標準ライブラリのみ)
-- `data/` 手動の数式上書き (JSON)
+- `data/` 手動の数式上書き, 取得元 (JSON)
 - `docs/` 詳細ドキュメント
 - `TS_docx/` 入力 docx (git 管理外)
 - `md/` 出力 Markdown (リリース別, git 管理外)
@@ -40,8 +40,9 @@ Python プロジェクト。LLM への入力文脈を小さく
 - 数式の構文検査: `python3 tools/check_latex.py
   md/38211/Rel-19_V19.5.0`
 - 文書の検査: `python3 tools/check_docs.py`
-- 参照 TS/TR の取得: `python3
+- TS/TR の取得: `python3
   tools/download_specs.py`
+  (取得元は `data/sources.json`)
 
 ## ドキュメント規約 (必須)
 - 各 .md は 200 行以内、1行 50 文字以内

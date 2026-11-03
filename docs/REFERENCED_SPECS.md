@@ -29,8 +29,9 @@
 - TR 38.822 (UE feature list)
 
 ## 一括取得: tools/download_specs.py
-- 3GPP FTP の `Specs/latest/Rel-N/` から取得
-- Rel-15 から FTP 上の最新 Release まで
+- 取得元は `data/sources.json` で管理する
+  (既定は 3GPP FTP の `Specs/latest/Rel-N/`)
+- `first_release` から FTP 上の最新 Release まで
 - 各 Release の最新版のみ (自動で最新を検出)
 - 取得済み (docx / doc / 同名の dir) は除外
 - zip は展開後に残さない
@@ -44,7 +45,25 @@ python3 tools/download_specs.py --dry-run
 python3 tools/download_specs.py
 python3 tools/download_specs.py --specs 38.321
 python3 tools/download_specs.py --tiers core
+python3 tools/download_specs.py --specs 38.211 \
+  --releases 15 19
+python3 tools/download_specs.py --config my.json
 ```
+
+## 取得元の設定: data/sources.json
+- `first_release` 取得を始める Release
+- `request` に `user_agent` `timeout` (秒)
+  `retries` `delay` (取得の間隔, 秒)
+- `sources` は上から順に試す (先頭が優先)
+  - `name` 表示名
+  - `listing_url` 一覧ページ
+    (`{release}` `{series}` を使える)
+  - `file_url` zip の URL
+    (`{release}` `{series}` `{stem}`)
+- 一覧が 403 / 404 / 通信不能なら次の取得元へ
+- 一覧を返した取得元から zip を取得する
+- ミラーを足すときは `sources` に追記する
+- 書式の誤りは起動時に報告して終了する
 
 ## 変換
 - docx は `python3 -m ts_converter <docx>`

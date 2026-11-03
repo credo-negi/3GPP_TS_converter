@@ -1,0 +1,17 @@
+{
+  "first_release": 15,
+  "request": {
+    "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+    "timeout": 120,
+    "retries": 3,
+    "delay": 0.5
+  },
+  "sources": [
+    {
+      "name": "3gpp-ftp-latest",
+      "note": "newest version of each spec per Release",
+      "listing_url": "https://www.3gpp.org/ftp/Specs/latest/Rel-{release}/{series}_series/",
+      "file_url": "https://www.3gpp.org/ftp/Specs/latest/Rel-{release}/{series}_series/{stem}.zip"
+    }
+  ]
+}

@@ -20,7 +20,8 @@ python3 -m unittest discover -s tests -t .
   と枝番付きの仕様番号 (38101-2 等)
 - `test_figure.py` TH 段落の図を数式にしない
 - `test_merge_docx.py` 分割 docx の結合
-- `test_download_specs.py` 一括取得 (通信なし)
+- `test_download_specs.py` 一括取得と
+  取得元 JSON の検査 (通信なし)
 - `test_overrides.py` 手動上書きの構文検査
 - `test_integration.py` 実 docx の不変条件
 
