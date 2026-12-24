@@ -236,9 +236,23 @@ def _ldots(tex: str) -> str:
     return re.sub(r"(?<![.\d])\.\.\.(?!\.)", r"\\ldots ", tex)
 
 
+def double_primes(tex: str) -> str:
+    """j" -> j'' (a double prime typed as a quotation mark).
+
+    Left alone when any " does not follow a symbol (it then opens a
+    quotation) or follows a superscript (TeX: "Double superscript").
+    """
+    for m in re.finditer('"', tex):
+        before = tex[:m.start()]
+        if not re.search(r"[A-Za-z0-9)}]$", before) or any(
+                kind == "sup" for kind, _ in _trailing_scripts(before)):
+            return tex
+    return tex.replace('"', "''")
+
+
 def tidy(tex: str) -> str:
     """Final cosmetic clean-ups."""
-    tex = _ldots(tex)
+    tex = double_primes(_ldots(tex))
     while True:      # \mathrm{a}\mathrm{b} -> \mathrm{ab}
         new = re.sub(r"\\mathrm\{([^{}]*)\}\\mathrm\{([^{}]*)\}",
                      r"\\mathrm{\1\2}", tex)

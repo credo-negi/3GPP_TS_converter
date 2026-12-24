@@ -102,6 +102,12 @@ class LatexUtilTest(unittest.TestCase):
         wide = lu.matrix([" & ".join("x" * 1 for _ in range(11))], 11)
         self.assertTrue(wide.startswith(r"\begin{array}{ccccccccccc}"))
 
+    def test_quotation_mark_as_double_prime(self):
+        self.assertEqual(lu.tidy('j=j"'), "j=j''")
+        self.assertEqual(lu.tidy('x_{i}"+1'), "x_{i}''+1")
+        for s in ('"data"', 'x="a"', 'x^{2}"'):    # not a prime
+            self.assertEqual(lu.tidy(s), s)
+
     def test_validate(self):
         self.assertEqual(validate_latex(r"\frac{a}{b}"), [])
         self.assertIn("unbalanced braces", validate_latex(r"\frac{a}{b"))

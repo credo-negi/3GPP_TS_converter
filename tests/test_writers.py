@@ -8,7 +8,7 @@ import openpyxl
 from tests import support  # noqa: F401
 from ts_converter.ir import (Cell, DisplayMath, Document, Para, Section,
                              Seg, Table)
-from ts_converter.md_writer import ImageStore, MdWriter
+from ts_converter.md_writer import ImageStore, MdWriter, save_cropped
 from ts_converter.xlsx_writer import write_xlsx
 
 
@@ -114,6 +114,20 @@ class MdWriterTest(unittest.TestCase):
             "<!-- TS 38.211 Rel-15 V15.0.0 | 5 Generic > 5.1 Mapper -->"))
         self.assertIn("  - [5.1 Mapper](002_5.1_Mapper.md)",
                       self.read("index.md"))
+
+
+class SaveCroppedTest(unittest.TestCase):
+    def test_near_white_page_edge_is_cropped(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as td:
+            made, out = Path(td) / "a.png", Path(td) / "b.png"
+            im = Image.new("RGB", (200, 300), "white")
+            im.paste((254, 254, 254), (199, 0, 200, 300))
+            im.paste("black", (50, 100, 90, 120))
+            im.save(made)
+            self.assertTrue(save_cropped(made, out))
+            with Image.open(out) as res:     # 40 x 20 and 8 px of padding
+                self.assertEqual(res.size, (56, 36))
 
 
 class XlsxWriterTest(unittest.TestCase):

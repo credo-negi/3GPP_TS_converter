@@ -13,6 +13,7 @@ from .ole_math import run_soffice
 from .render import segs_to_sentences
 
 CONVERT_EXT = {".wmf", ".emf"}
+NEAR_WHITE = 250     # lighter pixels do not belong to a figure
 
 
 def slugify(text: str, limit: int = 48) -> str:
@@ -93,7 +94,7 @@ def convert_images(items: list[tuple[str, bytes]], outdir: Path,
             f.write_bytes(data)
             files.append(f)
         try:
-            import fitz  # noqa: F401
+            import pymupdf  # noqa: F401
             fmt = "pdf"
         except ImportError:
             fmt = "png"
@@ -132,20 +133,27 @@ def ocr_text(path: Path, min_conf: int = 75) -> str:
     return ""
 
 
+def drawing_bbox(im) -> tuple[int, int, int, int] | None:
+    """Box around the drawing. LibreOffice may leave almost white (254)
+    hairlines along the page edges: they are not part of it."""
+    return im.convert("L").point(
+        lambda v: 255 if v < NEAR_WHITE else 0).getbbox()
+
+
 def save_cropped(made: Path, out: Path) -> bool:
     """Render/crop LibreOffice's output into ``out`` (PNG)."""
-    from PIL import Image, ImageChops
+    from PIL import Image
     try:
         if made.suffix == ".pdf":
-            import fitz
-            with fitz.open(made) as pdf:   # close it: Windows locks it
+            import pymupdf
+            with pymupdf.open(made) as pdf:   # close it: Windows locks it
                 pix = pdf[0].get_pixmap(dpi=220)
             im = Image.frombytes("RGB", (pix.width, pix.height),
                                  pix.samples)
         else:
             with Image.open(made) as src:
                 im = src.convert("RGB")
-        bb = ImageChops.invert(im.convert("L")).getbbox()
+        bb = drawing_bbox(im)
         if bb:
             pad = 8
             im = im.crop((max(bb[0] - pad, 0), max(bb[1] - pad, 0),

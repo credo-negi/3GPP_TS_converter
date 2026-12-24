@@ -32,6 +32,9 @@ class OmmlTest(unittest.TestCase):
              f"<m:e>{r('b')}</m:e></m:acc>")
         self.assertEqual(conv(x), r"\bar{\bar{b}}")
 
+    def test_double_prime_typed_as_quotation_mark(self):
+        self.assertEqual(conv(r('j=j"', NOR)), "\\mathrm{j}=\\mathrm{j}''")
+
     def test_fraction(self):
         x = f"<m:f><m:num>{r('1')}</m:num><m:den>{r('2')}</m:den></m:f>"
         self.assertEqual(conv(x), r"\frac{1}{2}")

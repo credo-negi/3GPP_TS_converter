@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-import fitz
+import pymupdf
 from lxml import etree
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
@@ -50,7 +50,7 @@ def render_latex(items: list[str], td: Path) -> list[Image.Image]:
                    cwd=td, capture_output=True, timeout=600)
     out = []
     try:
-        pdf = fitz.open(td / "e.pdf")
+        pdf = pymupdf.open(td / "e.pdf")
         for page in pdf:
             pix = page.get_pixmap(dpi=130)
             im = Image.frombytes("RGB", (pix.width, pix.height),

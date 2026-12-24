@@ -17,7 +17,7 @@ from ts_converter.latex_mathml import latex_to_mathml
 from ts_converter.ole_math import sha1_of
 
 FILES = ["38211-fa0.docx", "38211-ga0.docx", "38211-hb0.docx",
-         "38211-ia0.docx", "38211-j50.docx"]
+         "38211-ia0.docx", "38211-j50.docx", "38211-j60.docx"]
 _cache: dict = {}
 
 
