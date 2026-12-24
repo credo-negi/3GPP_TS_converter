@@ -36,8 +36,11 @@ def convert(body: str):
                        '</Relationships>')
             z.writestr("word/media/image1.wmf", b"not a real wmf")
         p = DocxParser(path, Path(td), None, log=lambda *a: None)
-        p.parse()
-        return p.res
+        try:
+            p.parse()
+            return p.res
+        finally:
+            p.zf.close()     # Windows cannot delete an open file
 
 
 class FigureTest(unittest.TestCase):

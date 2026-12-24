@@ -85,7 +85,7 @@ def convert_images(items: list[tuple[str, bytes]], outdir: Path,
     and rasterise it with PyMuPDF at 220 dpi, cropped to the drawing.
     Without PyMuPDF a plain PNG export (cropped) is used.
     """
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         td = Path(td)
         files = []
         for src, data in items:
@@ -138,12 +138,13 @@ def save_cropped(made: Path, out: Path) -> bool:
     try:
         if made.suffix == ".pdf":
             import fitz
-            page = fitz.open(made)[0]
-            pix = page.get_pixmap(dpi=220)
+            with fitz.open(made) as pdf:   # close it: Windows locks it
+                pix = pdf[0].get_pixmap(dpi=220)
             im = Image.frombytes("RGB", (pix.width, pix.height),
                                  pix.samples)
         else:
-            im = Image.open(made).convert("RGB")
+            with Image.open(made) as src:
+                im = src.convert("RGB")
         bb = ImageChops.invert(im.convert("L")).getbbox()
         if bb:
             pad = 8
@@ -157,21 +158,9 @@ def save_cropped(made: Path, out: Path) -> bool:
 
 
 def run_soffice_many(files: list[Path], outdir: Path, fmt: str = "png"):
-    import subprocess
-
-    from .ole_math import find_soffice
-    exe = find_soffice()
-    if exe is None:
-        raise RuntimeError("LibreOffice not found")
-    with tempfile.TemporaryDirectory() as prof:
-        # chunk to keep the command line short
-        for i in range(0, len(files), 100):
-            cmd = [exe, f"-env:UserInstallation=file://{prof}",
-                   "--headless", "--convert-to", fmt, "--outdir",
-                   str(outdir)] + [str(f) for f in files[i:i + 100]]
-            subprocess.run(cmd, check=True, timeout=1800,
-                           stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL)
+    # chunk to keep the command line short
+    for i in range(0, len(files), 100):
+        run_soffice(files[i:i + 100], outdir, fmt)
 
 
 class MdWriter:

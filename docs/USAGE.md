@@ -4,8 +4,13 @@
 ```
 pip install -r requirements.txt
 ```
-- LibreOffice は `/Applications/LibreOffice.app`
-  を自動検出する (soffice が PATH でも可)
+- LibreOffice は OS ごとの場所を自動検出する
+  - macOS: `/Applications/LibreOffice.app`
+  - Windows: `%ProgramFiles%\LibreOffice`
+  - Linux: PATH 上の `soffice` `libreoffice`
+  - 環境変数 `SOFFICE` で実行ファイルを指定可
+- Windows は `python3` を `python` に読み替え、
+  環境変数は `$env:PYTHONPATH="src"` で設定する
 - docx は `TS_docx/` に置く (git 管理外)
 
 ## 変換

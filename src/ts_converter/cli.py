@@ -67,6 +67,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-md", action="store_true")
     ap.add_argument("--no-xlsx", action="store_true")
     a = ap.parse_args(argv)
+    if sys.platform == "win32":    # the console code page (cp932 ...)
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     for p in a.docx:
         if p.is_dir():     # TS split into parts: merge them first
             p = merge_dir(p, a.cache_dir / "merged")

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -20,21 +22,45 @@ from lxml import etree
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 O = "urn:schemas-microsoft-com:office:office"
-SOFFICE_CANDIDATES = [
-    "/Applications/LibreOffice.app/Contents/MacOS/soffice",
-    "soffice",
-    "libreoffice",
-]
 MARK = "@@OLE{}@@"
 MARK_RE = re.compile(r"@@OLE(\d+)@@")
 EQ_PROGIDS = ("Equation.3", "Equation.DSMT4", "Equation.DSMT5",
               "Equation.DSMT6", "Equation.2")
 
 
+def soffice_candidates(platform: str | None = None,
+                       environ=None) -> list[str]:
+    """Where LibreOffice may live, most likely first (per OS).
+
+    Names without a directory are looked up in PATH. ``SOFFICE`` in
+    the environment, if set, always comes first."""
+    platform = platform or sys.platform
+    environ = os.environ if environ is None else environ
+    found = [environ["SOFFICE"]] if environ.get("SOFFICE") else []
+    if platform == "darwin":
+        found += ["/Applications/LibreOffice.app/Contents/MacOS/soffice",
+                  "soffice"]
+    elif platform.startswith("win"):
+        bases = [environ.get(k) for k in
+                 ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432")]
+        found += [str(Path(b) / "LibreOffice" / "program" / "soffice.exe")
+                  for b in dict.fromkeys(bases) if b]
+        found += ["soffice.exe", "soffice"]
+    else:
+        found += ["soffice", "libreoffice",
+                  "/usr/bin/soffice", "/usr/lib/libreoffice/program/soffice",
+                  "/opt/libreoffice/program/soffice",
+                  "/snap/bin/libreoffice"]
+    return found
+
+
 def find_soffice() -> str | None:
-    for c in SOFFICE_CANDIDATES:
-        if Path(c).exists() or shutil.which(c):
+    for c in soffice_candidates():
+        if Path(c).is_file():
             return c
+        path = shutil.which(c)
+        if path:
+            return path
     return None
 
 
@@ -79,13 +105,21 @@ def make_marked_docx(src: Path, dst: Path) -> int:
     return len(objs)
 
 
-def run_soffice(src: Path, outdir: Path, fmt: str, timeout: int = 1800):
+def run_soffice(src: Path | list[Path], outdir: Path, fmt: str,
+                timeout: int = 1800):
+    """Convert one file (or a list) with a throw-away LibreOffice
+    profile. The profile is given as a file URL (``file:///C:/...`` on
+    Windows; ``file://<path>`` is invalid there and LibreOffice then
+    reports a broken bootstrap.ini)."""
     exe = find_soffice()
     if exe is None:
         raise RuntimeError("LibreOffice (soffice) not found")
-    with tempfile.TemporaryDirectory() as prof:
-        cmd = [exe, f"-env:UserInstallation=file://{prof}", "--headless",
-               "--convert-to", fmt, "--outdir", str(outdir), str(src)]
+    files = src if isinstance(src, list) else [src]
+    # soffice may still hold the profile files when it exits (Windows)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
+        cmd = [exe, f"-env:UserInstallation={Path(prof).as_uri()}",
+               "--headless", "--convert-to", fmt, "--outdir", str(outdir),
+               *map(str, files)]
         subprocess.run(cmd, check=True, timeout=timeout,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -124,14 +158,15 @@ def load_ole_mathml(docx: Path, cache_dir: Path,
     key = sha1_of(docx)[:16]
     cache = cache_dir / f"ole_mathml_{key}.json"
     if cache.exists():
-        return {int(k): v for k, v in json.loads(cache.read_text()).items()}
-    with tempfile.TemporaryDirectory() as td:
+        return {int(k): v for k, v in
+                json.loads(cache.read_text("utf-8")).items()}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         td = Path(td)
         marked = td / "marked.docx"
         n = make_marked_docx(docx, marked)
         log(f"  LibreOffice: converting {docx.name} ({n} OLE equations)")
         run_soffice(marked, td, "odt")
         res = extract_mathml(td / "marked.odt")
-    cache.write_text(json.dumps(res))
+    cache.write_text(json.dumps(res), "utf-8")
     log(f"  LibreOffice: got MathML for {len(res)}/{n} equations")
     return res

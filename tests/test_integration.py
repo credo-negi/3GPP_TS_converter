@@ -66,7 +66,8 @@ def docx_glyphs(p) -> dict[str, list[str]]:
     from the object (read from cache/, never regenerated here).
     """
     cache = support.ROOT / "cache" / f"ole_mathml_{sha1_of(p.path)[:16]}.json"
-    lo = {int(k): v for k, v in json.loads(cache.read_text()).items()} \
+    lo = {int(k): v for k, v in
+          json.loads(cache.read_text("utf-8")).items()} \
         if cache.exists() else {}
     out = collections.defaultdict(list)
     for kind, src, tex in p.res.trace:

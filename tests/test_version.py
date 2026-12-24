@@ -22,7 +22,10 @@ def parse(body: str):
                        '<Relationships xmlns="http://schemas.openxmlformats'
                        '.org/package/2006/relationships"/>')
         p = DocxParser(path, Path(td), None, log=lambda *a: None)
-        return p.parse()
+        try:
+            return p.parse()
+        finally:
+            p.zf.close()     # Windows cannot delete an open file
 
 
 class VersionTest(unittest.TestCase):
